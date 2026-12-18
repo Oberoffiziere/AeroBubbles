@@ -1,0 +1,6 @@
+/usr/lib/qt6/plugins/kwin/effects/plugins/aerobubbles.so
+/usr/lib/qt6/plugins/kwin/effects/configs/kwin_aerobubbles_config.so
+/usr/share/kwin/effects/aerobubbles/main.qml
+/usr/share/kwin/effects/aerobubbles/bubble-blue.png
+/usr/share/kwin/effects/aerobubbles/bubble-red.png
+/usr/share/kwin/effects/aerobubbles/bubble-purple.png

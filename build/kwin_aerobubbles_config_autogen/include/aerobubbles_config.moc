@@ -1,0 +1,187 @@
+/****************************************************************************
+** Meta object code from reading C++ file 'aerobubbles_config.cpp'
+**
+** Created by: The Qt Meta Object Compiler version 69 (Qt 6.12.1)
+**
+** WARNING! All changes made in this file will be lost!
+*****************************************************************************/
+
+#include <QtCore/qmetatype.h>
+#include <QtCore/qplugin.h>
+
+#include <QtCore/qtmochelpers.h>
+
+#include <memory>
+
+
+#include <QtCore/qxptype_traits.h>
+#if !defined(Q_MOC_OUTPUT_REVISION)
+#error "The header file 'aerobubbles_config.cpp' doesn't include <QObject>."
+#elif Q_MOC_OUTPUT_REVISION != 69
+#error "This file was generated using the moc from 6.12.1. It"
+#error "cannot be used with the include files from this version of Qt."
+#error "(The moc has changed too much.)"
+#endif
+
+#ifndef Q_CONSTINIT
+#define Q_CONSTINIT
+#endif
+
+QT_WARNING_PUSH
+QT_WARNING_DISABLE_DEPRECATED
+QT_WARNING_DISABLE_GCC("-Wuseless-cast")
+namespace {
+struct qt_meta_tag_ZN31kwin_aerobubbles_config_factoryE_t {};
+} // unnamed namespace
+
+template <> constexpr inline auto kwin_aerobubbles_config_factory::qt_create_metaobjectdata<qt_meta_tag_ZN31kwin_aerobubbles_config_factoryE_t>()
+{
+    namespace QMC = QtMocConstants;
+    QtMocHelpers::StringRefStorage qt_stringData {
+        "kwin_aerobubbles_config_factory"
+    };
+
+    QtMocHelpers::UintData qt_methods {
+    };
+    QtMocHelpers::UintData qt_properties {
+    };
+    QtMocHelpers::UintData qt_enums {
+    };
+    return QtMocHelpers::metaObjectData<kwin_aerobubbles_config_factory, qt_meta_tag_ZN31kwin_aerobubbles_config_factoryE_t>(QMC::MetaObjectFlag{}, qt_stringData,
+            qt_methods, qt_properties, qt_enums);
+}
+Q_CONSTINIT const QMetaObject kwin_aerobubbles_config_factory::staticMetaObject = { {
+    QMetaObject::SuperData::link<KPluginFactory::staticMetaObject>(),
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN31kwin_aerobubbles_config_factoryE_t>.stringdata,
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN31kwin_aerobubbles_config_factoryE_t>.data,
+    qt_static_metacall,
+    nullptr,
+    qt_staticMetaObjectRelocatingContent<qt_meta_tag_ZN31kwin_aerobubbles_config_factoryE_t>.metaTypes,
+    nullptr
+} };
+
+void kwin_aerobubbles_config_factory::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, void **_a)
+{
+    auto *_t = static_cast<kwin_aerobubbles_config_factory *>(_o);
+    (void)_t;
+    (void)_c;
+    (void)_id;
+    (void)_a;
+}
+
+const QMetaObject *kwin_aerobubbles_config_factory::metaObject() const
+{
+    return QObject::d_ptr->metaObject ? QObject::d_ptr->dynamicMetaObject() : &staticMetaObject;
+}
+
+void *kwin_aerobubbles_config_factory::qt_metacast(const char *_clname)
+{
+    if (!_clname) return nullptr;
+    if (!strcmp(_clname, qt_staticMetaObjectStaticContent<qt_meta_tag_ZN31kwin_aerobubbles_config_factoryE_t>.strings))
+        return static_cast<void*>(this);
+    if (!strcmp(_clname, "org.kde.KPluginFactory"))
+        return static_cast< KPluginFactory*>(this);
+    return KPluginFactory::qt_metacast(_clname);
+}
+
+int kwin_aerobubbles_config_factory::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
+{
+    _id = KPluginFactory::qt_metacall(_c, _id, _a);
+    return _id;
+}
+
+#ifdef QT_MOC_EXPORT_PLUGIN_V2
+static constexpr unsigned char qt_pluginMetaDataV2_kwin_aerobubbles_config_factory[] = {
+    0xbf, 
+    // "IID"
+    0x02,  0x76,  'o',  'r',  'g',  '.',  'k',  'd', 
+    'e',  '.',  'K',  'P',  'l',  'u',  'g',  'i', 
+    'n',  'F',  'a',  'c',  't',  'o',  'r',  'y', 
+    // "className"
+    0x03,  0x78,  0x1f,  'k',  'w',  'i',  'n',  '_', 
+    'a',  'e',  'r',  'o',  'b',  'u',  'b',  'b', 
+    'l',  'e',  's',  '_',  'c',  'o',  'n',  'f', 
+    'i',  'g',  '_',  'f',  'a',  'c',  't',  'o', 
+    'r',  'y', 
+    // "MetaData"
+    0x04,  0xa2,  0x67,  'K',  'P',  'l',  'u',  'g', 
+    'i',  'n',  0xa4,  0x6b,  'D',  'e',  's',  'c', 
+    'r',  'i',  'p',  't',  'i',  'o',  'n',  0x78, 
+    0x4a,  'C',  'o',  'n',  'f',  'i',  'g',  'u', 
+    'r',  'e',  ' ',  'b',  'u',  'b',  'b',  'l', 
+    'e',  ' ',  's',  'p',  'e',  'e',  'd',  ',', 
+    ' ',  'p',  'o',  'i',  'n',  't',  'e',  'r', 
+    ' ',  's',  't',  'r',  'e',  'n',  'g',  't', 
+    'h',  ',',  ' ',  'K',  'o',  'n',  'v',  'e', 
+    'y',  'o',  'r',  ' ',  'w',  'i',  'n',  'd', 
+    ' ',  'a',  'n',  'd',  ' ',  'w',  'i',  'n', 
+    'd',  ' ',  'd',  'i',  'r',  'e',  'c',  't', 
+    'i',  'o',  'n',  0x62,  'I',  'd',  0x77,  'k', 
+    'w',  'i',  'n',  '_',  'a',  'e',  'r',  'o', 
+    'b',  'u',  'b',  'b',  'l',  'e',  's',  '_', 
+    'c',  'o',  'n',  'f',  'i',  'g',  0x64,  'N', 
+    'a',  'm',  'e',  0x74,  'A',  'e',  'r',  'o', 
+    'B',  'u',  'b',  'b',  'l',  'e',  's',  ' ', 
+    'S',  'e',  't',  't',  'i',  'n',  'g',  's', 
+    0x6c,  'S',  'e',  'r',  'v',  'i',  'c',  'e', 
+    'T',  'y',  'p',  'e',  's',  0x81,  0x68,  'K', 
+    'C',  'M',  'o',  'd',  'u',  'l',  'e',  0x76, 
+    'X',  '-',  'K',  'D',  'E',  '-',  'P',  'a', 
+    'r',  'e',  'n',  't',  'C',  'o',  'm',  'p', 
+    'o',  'n',  'e',  'n',  't',  's',  0x81,  0x6b, 
+    'a',  'e',  'r',  'o',  'b',  'u',  'b',  'b', 
+    'l',  'e',  's', 
+    0xff, 
+};
+QT_MOC_EXPORT_PLUGIN_V2(kwin_aerobubbles_config_factory, kwin_aerobubbles_config_factory, qt_pluginMetaDataV2_kwin_aerobubbles_config_factory)
+#else
+QT_PLUGIN_METADATA_SECTION
+Q_CONSTINIT static constexpr unsigned char qt_pluginMetaData_kwin_aerobubbles_config_factory[] = {
+    'Q', 'T', 'M', 'E', 'T', 'A', 'D', 'A', 'T', 'A', ' ', '!',
+    // metadata version, Qt version, architectural requirements
+    0, QT_VERSION_MAJOR, QT_VERSION_MINOR, qPluginArchRequirements(),
+    0xbf, 
+    // "IID"
+    0x02,  0x76,  'o',  'r',  'g',  '.',  'k',  'd', 
+    'e',  '.',  'K',  'P',  'l',  'u',  'g',  'i', 
+    'n',  'F',  'a',  'c',  't',  'o',  'r',  'y', 
+    // "className"
+    0x03,  0x78,  0x1f,  'k',  'w',  'i',  'n',  '_', 
+    'a',  'e',  'r',  'o',  'b',  'u',  'b',  'b', 
+    'l',  'e',  's',  '_',  'c',  'o',  'n',  'f', 
+    'i',  'g',  '_',  'f',  'a',  'c',  't',  'o', 
+    'r',  'y', 
+    // "MetaData"
+    0x04,  0xa2,  0x67,  'K',  'P',  'l',  'u',  'g', 
+    'i',  'n',  0xa4,  0x6b,  'D',  'e',  's',  'c', 
+    'r',  'i',  'p',  't',  'i',  'o',  'n',  0x78, 
+    0x4a,  'C',  'o',  'n',  'f',  'i',  'g',  'u', 
+    'r',  'e',  ' ',  'b',  'u',  'b',  'b',  'l', 
+    'e',  ' ',  's',  'p',  'e',  'e',  'd',  ',', 
+    ' ',  'p',  'o',  'i',  'n',  't',  'e',  'r', 
+    ' ',  's',  't',  'r',  'e',  'n',  'g',  't', 
+    'h',  ',',  ' ',  'K',  'o',  'n',  'v',  'e', 
+    'y',  'o',  'r',  ' ',  'w',  'i',  'n',  'd', 
+    ' ',  'a',  'n',  'd',  ' ',  'w',  'i',  'n', 
+    'd',  ' ',  'd',  'i',  'r',  'e',  'c',  't', 
+    'i',  'o',  'n',  0x62,  'I',  'd',  0x77,  'k', 
+    'w',  'i',  'n',  '_',  'a',  'e',  'r',  'o', 
+    'b',  'u',  'b',  'b',  'l',  'e',  's',  '_', 
+    'c',  'o',  'n',  'f',  'i',  'g',  0x64,  'N', 
+    'a',  'm',  'e',  0x74,  'A',  'e',  'r',  'o', 
+    'B',  'u',  'b',  'b',  'l',  'e',  's',  ' ', 
+    'S',  'e',  't',  't',  'i',  'n',  'g',  's', 
+    0x6c,  'S',  'e',  'r',  'v',  'i',  'c',  'e', 
+    'T',  'y',  'p',  'e',  's',  0x81,  0x68,  'K', 
+    'C',  'M',  'o',  'd',  'u',  'l',  'e',  0x76, 
+    'X',  '-',  'K',  'D',  'E',  '-',  'P',  'a', 
+    'r',  'e',  'n',  't',  'C',  'o',  'm',  'p', 
+    'o',  'n',  'e',  'n',  't',  's',  0x81,  0x6b, 
+    'a',  'e',  'r',  'o',  'b',  'u',  'b',  'b', 
+    'l',  'e',  's', 
+    0xff, 
+};
+QT_MOC_EXPORT_PLUGIN(kwin_aerobubbles_config_factory, kwin_aerobubbles_config_factory)
+#endif  // QT_MOC_EXPORT_PLUGIN_V2
+
+QT_WARNING_POP

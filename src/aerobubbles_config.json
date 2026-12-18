@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Id": "kwin_aerobubbles_config",
+        "Name": "AeroBubbles Settings",
+        "Description": "Configure bubble speed, pointer strength, Konveyor wind and wind direction",
+        "ServiceTypes": [
+            "KCModule"
+        ]
+    },
+    "X-KDE-ParentComponents": [
+        "aerobubbles"
+    ]
+}

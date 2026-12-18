@@ -1,0 +1,15 @@
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/uninstall.dir
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/fetch-translations.dir
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/aerobubbles.dir
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/kwin_aerobubbles_config.dir
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/test.dir
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/edit_cache.dir
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/rebuild_cache.dir
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/list_install_components.dir
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/install.dir
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/install/local.dir
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/install/strip.dir
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/aerobubbles_autogen_timestamp_deps.dir
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/aerobubbles_autogen.dir
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/kwin_aerobubbles_config_autogen_timestamp_deps.dir
+/home/kaczynski/Downloads/AeroBubbles/build/CMakeFiles/kwin_aerobubbles_config_autogen.dir

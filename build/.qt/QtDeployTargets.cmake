@@ -1,0 +1,5 @@
+set(__QT_DEPLOY_TARGETS "aerobubbles;kwin_aerobubbles_config")
+set(__QT_DEPLOY_TARGET_aerobubbles_FILE "/home/kaczynski/Downloads/AeroBubbles/build/bin/kwin/effects/plugins/aerobubbles.so")
+set(__QT_DEPLOY_TARGET_aerobubbles_TYPE MODULE_LIBRARY)
+set(__QT_DEPLOY_TARGET_kwin_aerobubbles_config_FILE "/home/kaczynski/Downloads/AeroBubbles/build/bin/kwin/effects/configs/kwin_aerobubbles_config.so")
+set(__QT_DEPLOY_TARGET_kwin_aerobubbles_config_TYPE MODULE_LIBRARY)
