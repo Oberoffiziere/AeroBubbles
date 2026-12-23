@@ -5,17 +5,13 @@
 #include <effect/effectwindow.h>
 #include <effect/offscreenquickview.h>
 #include <input.h>
-#include <input_event_spy.h>
 
 #include <KGlobalAccel>
 #include <KConfigGroup>
 
 #include <QAction>
-#include <QColor>
 #include <QDebug>
 #include <QKeySequence>
-#include <QSoundEffect>
-#include <QRandomGenerator>
 #include <QMetaObject>
 #include <QQuickItem>
 #include <QStandardPaths>
@@ -29,51 +25,9 @@
 namespace KWin
 {
 
-// Effect::pointerButton() is only reached through KWin's effect input-window
-// path. AeroBubbles must not grab the pointer, so observe raw input through an
-// InputEventSpy instead. Spies run before filters and cannot consume events.
-class AeroBubblesPointerSpy final : public InputEventSpy
-{
-public:
-    explicit AeroBubblesPointerSpy(AeroBubblesEffect *effect)
-        : m_effect(effect)
-    {
-    }
-
-    void pointerMotion(PointerMotionEvent *event) override
-    {
-        if (!m_effect || !event) {
-            return;
-        }
-        if (event->warp) {
-            m_effect->m_lastPointerTimestampUs = event->timestamp.count();
-            m_effect->m_hasPointerTimestamp = true;
-            return;
-        }
-        m_effect->handlePointerMove(event->position, event->delta, event->timestamp);
-    }
-
-    void pointerButton(PointerButtonEvent *event) override
-    {
-        if (!m_effect || !event || event->state != PointerButtonState::Pressed
-            || event->button != Qt::LeftButton) {
-            return;
-        }
-        m_effect->dispatchPopAtPosition(event->position);
-    }
-
-private:
-    AeroBubblesEffect *m_effect = nullptr;
-};
-
 AeroBubblesEffect::AeroBubblesEffect()
 {
     m_motionClock.start();
-
-    // Passive observer restores click/motion handling without intercepting
-    // the pointer, so normal window and application interactions are intact.
-    m_pointerSpy = std::make_unique<AeroBubblesPointerSpy>(this);
-    input()->installInputEventSpy(m_pointerSpy.get());
 
     const QString qmlPath = QStandardPaths::locate(
         QStandardPaths::GenericDataLocation,
@@ -85,28 +39,6 @@ AeroBubblesEffect::AeroBubblesEffect()
     }
 
     m_qmlSource = QUrl::fromLocalFile(qmlPath);
-
-    // Five short built-in WAV effects are preloaded with QSoundEffect.
-    // This avoids decoder startup and per-pop source changes on the hot path.
-    const std::array<QString, 5> soundFiles = {
-        QStringLiteral("pop-1.wav"), QStringLiteral("pop-2.wav"),
-        QStringLiteral("pop-3.wav"), QStringLiteral("pop-4.wav"),
-        QStringLiteral("pop-5.wav")
-    };
-    for (size_t i = 0; i < soundFiles.size(); ++i) {
-        auto *sound = new QSoundEffect(this);
-        sound->setVolume(0.30);
-        sound->setLoopCount(1);
-        const QString path = QStandardPaths::locate(
-            QStandardPaths::GenericDataLocation,
-            QStringLiteral("kwin/effects/aerobubbles/") + soundFiles[i]);
-        if (!path.isEmpty()) {
-            sound->setSource(QUrl::fromLocalFile(path));
-        } else {
-            qWarning() << "AeroBubbles: built-in sound is missing:" << soundFiles[i];
-        }
-        m_popSounds[i] = sound;
-    }
 
     // Keep the QML simulation in sync with the sliders in the Desktop Effects
     // configuration module. KConfigWatcher receives changes written by KCM.
@@ -149,9 +81,14 @@ AeroBubblesEffect::AeroBubblesEffect()
     connect(effects, &EffectsHandler::desktopChangingCancelled,
             this, &AeroBubblesEffect::resetDesktopMotionTracking);
 
-    // Mouse events are observed by m_pointerSpy as a passive InputEventSpy.
-    // Touch events use Effect::touchDown() below and are explicitly passed on
-    // by returning false, so applications keep receiving the tap.
+    // InputEventSpy observes pointer motion before it is dispatched, but it
+    // cannot consume or block events. It does not grab the pointer.
+    if (input()) {
+        input()->installInputEventSpy(this);
+        qInfo() << "AeroBubbles: pointer input spy installed";
+    } else {
+        qWarning() << "AeroBubbles: KWin input redirection is unavailable; cursor waves are disabled";
+    }
 
     // KWin 6.8 exposes pointer/axis shortcuts through EffectsHandler,
     // but keyboard shortcuts are registered through KDE's KGlobalAccel.
@@ -194,43 +131,21 @@ void AeroBubblesEffect::reconfigure(ReconfigureFlags flags)
     reloadSettings();
 }
 
-bool AeroBubblesEffect::touchDown(qint32 id, const QPointF &position,
-                                  std::chrono::microseconds timestamp)
+void AeroBubblesEffect::pointerMotion(PointerMotionEvent *event)
 {
-    Q_UNUSED(id);
-    Q_UNUSED(timestamp);
-    // Touch input is a separate KWin event stream; it does not necessarily
-    // generate a synthetic mouse button event. Run the same hit-test as a
-    // left mouse click, then return false so KWin forwards the touch to the
-    // application underneath instead of letting this effect consume it.
-    dispatchPopAtPosition(position);
-    return false;
-}
-
-void AeroBubblesEffect::dispatchPopAtPosition(const QPointF &position)
-{
-    const quint64 sequence = ++m_popSequence;
-    for (auto &entry : m_scenes) {
-        LogicalOutput *output = entry.first;
-        OffscreenQuickScene *scene = entry.second.get();
-        if (!output || !scene || !scene->rootItem()) {
-            continue;
-        }
-
-        const auto geometry = output->geometry();
-        const qreal localX = position.x() - geometry.x();
-        const qreal localY = position.y() - geometry.y();
-        if (localX < 0 || localY < 0
-            || localX >= geometry.width() || localY >= geometry.height()) {
-            continue;
-        }
-
-        QVariantMap pop;
-        pop.insert(QStringLiteral("sequence"), QVariant::fromValue(sequence));
-        pop.insert(QStringLiteral("x"), localX);
-        pop.insert(QStringLiteral("y"), localY);
-        scene->rootItem()->setProperty("incomingBubblePop", pop);
+    if (!event) {
+        return;
     }
+
+    // Pointer warps are not physical swipes. Still update the sample time so
+    // the next real movement is measured from a fresh timestamp.
+    if (event->warp) {
+        m_lastPointerTimestampUs = event->timestamp.count();
+        m_hasPointerTimestamp = true;
+        return;
+    }
+
+    handlePointerMove(event->position, event->delta, event->timestamp);
 }
 
 bool AeroBubblesEffect::paintWindow(const RenderTarget &renderTarget,
@@ -268,7 +183,6 @@ void AeroBubblesEffect::addOutput(LogicalOutput *output)
     }
 
     applySettings(scene->rootItem());
-    connect(scene->rootItem(), SIGNAL(bubblePopped()), this, SLOT(playPopSound()));
 
     // KWin's OffscreenQuickView inserts its internal SurfaceItem into
     // WorkspaceScene::overlayItem(). This is not a window managed by KWin.
@@ -329,38 +243,6 @@ void AeroBubblesEffect::reloadSettings()
     m_pointerStrength = std::clamp(group.readEntry("PointerStrength", 100), 0, 200) / 100.0;
     m_canvasWindStrength = std::clamp(group.readEntry("CanvasWindStrength", 100), 0, 700) / 100.0;
     m_invertCanvasWind = group.readEntry("InvertCanvasWind", false);
-    m_poppingEnabled = group.readEntry("PoppingEnabled", true);
-    m_popSoundEnabled = group.readEntry("PopSoundEnabled", true);
-    for (size_t i = 0; i < m_popSoundSelections.size(); ++i) {
-        const QString key = QStringLiteral("PopSound%1Enabled").arg(i + 1);
-        m_popSoundSelections[i] = group.readEntry(key, true);
-    }
-    m_fastCursorPopEnabled = group.readEntry("FastCursorPopEnabled", true);
-    m_blueBubblesEnabled = group.readEntry("BlueBubblesEnabled", true);
-    m_redBubblesEnabled = group.readEntry("RedBubblesEnabled", true);
-    m_purpleBubblesEnabled = group.readEntry("PurpleBubblesEnabled", true);
-    if (!m_blueBubblesEnabled && !m_redBubblesEnabled && !m_purpleBubblesEnabled) {
-        m_blueBubblesEnabled = true;
-    }
-    m_particleCount = std::clamp(group.readEntry("ParticleCount", 260), 4, 600);
-    m_particleSize = std::clamp(group.readEntry("ParticleSize", 100), 50, 250);
-    m_particleOpacity = std::clamp(group.readEntry("ParticleOpacity", 78), 0, 100);
-    const auto readColor = [&group](const QString &key, const QString &fallback) {
-        const QColor color(group.readEntry(key, fallback));
-        return color.isValid() ? color.name(QColor::HexRgb) : fallback;
-    };
-    m_particleBlueColor = readColor(QStringLiteral("ParticleColorBlue"), QStringLiteral("#83d8ff"));
-    m_particleRedColor = readColor(QStringLiteral("ParticleColorRed"), QStringLiteral("#ff9db9"));
-    m_particlePurpleColor = readColor(QStringLiteral("ParticleColorPurple"), QStringLiteral("#c5a4ff"));
-    m_particleType = group.readEntry("ParticleType", QStringLiteral("fragment"));
-    if (m_particleType != QStringLiteral("fragment")
-        && m_particleType != QStringLiteral("mixed")
-        && m_particleType != QStringLiteral("droplet")
-        && m_particleType != QStringLiteral("film")
-        && m_particleType != QStringLiteral("thread")) {
-        m_particleType = QStringLiteral("fragment");
-    }
-    m_fastPopSpeed = std::clamp(group.readEntry("FastPopSpeed", 1150), 400, 2500);
 
     for (auto &entry : m_scenes) {
         if (entry.second && entry.second->rootItem()) {
@@ -378,43 +260,6 @@ void AeroBubblesEffect::applySettings(QQuickItem *root) const
     root->setProperty("bubbleSpeed", m_bubbleSpeed);
     root->setProperty("pointerStrength", m_pointerStrength);
     root->setProperty("canvasWindStrength", m_canvasWindStrength);
-    root->setProperty("poppingEnabled", m_poppingEnabled);
-    root->setProperty("soundEnabled", m_popSoundEnabled);
-    root->setProperty("fastCursorPopEnabled", m_fastCursorPopEnabled);
-    root->setProperty("particleCount", m_particleCount);
-    root->setProperty("particleSizeScale", m_particleSize / 100.0);
-    root->setProperty("particleOpacity", m_particleOpacity / 100.0);
-    root->setProperty("particleBlueColor", QColor(m_particleBlueColor));
-    root->setProperty("particleRedColor", QColor(m_particleRedColor));
-    root->setProperty("particlePurpleColor", QColor(m_particlePurpleColor));
-    root->setProperty("particleType", m_particleType);
-    root->setProperty("blueBubblesEnabled", m_blueBubblesEnabled);
-    root->setProperty("redBubblesEnabled", m_redBubblesEnabled);
-    root->setProperty("purpleBubblesEnabled", m_purpleBubblesEnabled);
-    root->setProperty("fastPopSpeed", m_fastPopSpeed);
-}
-
-void AeroBubblesEffect::playPopSound()
-{
-    if (!m_popSoundEnabled) {
-        return;
-    }
-
-    std::array<QSoundEffect *, 5> available{};
-    size_t availableCount = 0;
-    for (size_t i = 0; i < m_popSounds.size(); ++i) {
-        if (m_popSoundSelections[i] && m_popSounds[i]
-            && !m_popSounds[i]->source().isEmpty()) {
-            available[availableCount++] = m_popSounds[i];
-        }
-    }
-    if (availableCount == 0) {
-        return;
-    }
-
-    const quint32 selected = QRandomGenerator::global()->bounded(
-        static_cast<quint32>(availableCount));
-    available[selected]->play();
 }
 
 void AeroBubblesEffect::sampleWindowMotion(EffectWindow *window,
@@ -654,65 +499,20 @@ void AeroBubblesEffect::handlePointerMove(const QPointF &position, const QPointF
     m_lastPointerTimestampUs = nowUs;
 
     const qreal distance = std::hypot(delta.x(), delta.y());
+
     // Ignore tiny movements and stale or out-of-order input samples.
     if (distance < 1.0 || elapsedUs < 100 || elapsedUs > 250'000) {
         return;
     }
 
-    const qreal speed = std::min(distance * 1'000'000.0 / elapsedUs, 5000.0);
-    const QPointF direction = delta / distance;
-    const QPointF previousPosition = position - delta;
-
-    // A fast cursor can pop a bubble when the swept cursor path intersects it.
-    // The event spy is observational: this never grabs or consumes the input.
-    if (m_poppingEnabled && m_fastCursorPopEnabled && speed >= m_fastPopSpeed) {
-        const quint64 sequence = ++m_fastPopSequence;
-        for (auto &entry : m_scenes) {
-            LogicalOutput *output = entry.first;
-            OffscreenQuickScene *scene = entry.second.get();
-            if (!output || !scene || !scene->rootItem()) {
-                continue;
-            }
-
-            const auto outputGeometry = output->geometry();
-            // KWin 6.33 returns KWin::Rect here. Build QRectF explicitly from
-            // its coordinates to avoid relying on a two-step user conversion.
-            const QRectF geometry(outputGeometry.x(), outputGeometry.y(),
-                                  outputGeometry.width(), outputGeometry.height());
-            const qreal minX = std::min(previousPosition.x(), position.x());
-            const qreal maxX = std::max(previousPosition.x(), position.x());
-            const qreal minY = std::min(previousPosition.y(), position.y());
-            const qreal maxY = std::max(previousPosition.y(), position.y());
-            if (maxX < geometry.left() || minX > geometry.right()
-                || maxY < geometry.top() || minY > geometry.bottom()) {
-                continue;
-            }
-
-            QQuickItem *root = scene->rootItem();
-            const QString phase = root->property("phase").toString();
-            if (phase.isEmpty() || phase == QStringLiteral("hidden")
-                || phase == QStringLiteral("exiting")) {
-                continue;
-            }
-
-            QVariantMap sweep;
-            sweep.insert(QStringLiteral("sequence"), QVariant::fromValue(sequence));
-            sweep.insert(QStringLiteral("fromX"), previousPosition.x() - geometry.x());
-            sweep.insert(QStringLiteral("fromY"), previousPosition.y() - geometry.y());
-            sweep.insert(QStringLiteral("x"), position.x() - geometry.x());
-            sweep.insert(QStringLiteral("y"), position.y() - geometry.y());
-            sweep.insert(QStringLiteral("speed"), speed);
-            root->setProperty("incomingFastCursorMove", sweep);
-        }
-    }
-
-    // Keep the pre-existing pointer-wave interaction as a separate behaviour.
-    constexpr qreal minimumWaveSpeed = 900.0; // logical pixels per second
-    if (speed < minimumWaveSpeed || nowUs - m_lastWaveTimestampUs < 75'000) {
+    const qreal speed = std::min(distance * 1'000'000.0 / elapsedUs, 3200.0);
+    constexpr qreal minimumSpeed = 900.0; // logical pixels per second
+    if (speed < minimumSpeed || nowUs - m_lastWaveTimestampUs < 75'000) {
         return;
     }
     m_lastWaveTimestampUs = nowUs;
 
+    const QPointF direction = delta / distance;
     const qreal power = std::clamp((speed - 800.0) / 1400.0, 0.18, 1.0);
     const quint64 sequence = ++m_waveSequence;
 
