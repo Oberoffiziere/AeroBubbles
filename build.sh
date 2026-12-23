@@ -4,13 +4,12 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 ASSET_SOURCE="${HOME}/Bubbles"
 
-for asset in bubble-blue.png bubble-red.png bubble-purple.png; do
+for asset in bubble-blue.png bubble-red.png bubble-purple.png pop-1.wav pop-2.wav pop-3.wav pop-4.wav pop-5.wav; do
     if [[ ! -s "${ROOT}/data/${asset}" ]]; then
-        if [[ -s "${ASSET_SOURCE}/${asset}" ]]; then
+        if [[ "$asset" == bubble-*.png && -s "${ASSET_SOURCE}/${asset}" ]]; then
             cp -- "${ASSET_SOURCE}/${asset}" "${ROOT}/data/${asset}"
         else
-            printf 'Missing %s. Put it in %s or %s/data\n' \
-                "$asset" "$ASSET_SOURCE" "$ROOT" >&2
+            printf 'Missing required project asset: %s\n' "${ROOT}/data/${asset}" >&2
             exit 1
         fi
     fi
