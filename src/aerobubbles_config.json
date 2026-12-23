@@ -2,7 +2,7 @@
     "KPlugin": {
         "Id": "kwin_aerobubbles_config",
         "Name": "AeroBubbles Settings",
-        "Description": "Configure bubble speed, pointer strength, Konveyor wind and wind direction",
+        "Description": "Configure bubble motion, whole-surface particle bursts, five selectable built-in sounds, touch input and cursor-triggered popping",
         "ServiceTypes": [
             "KCModule"
         ]

@@ -2,12 +2,12 @@
     "KPlugin": {
         "Id": "aerobubbles",
         "Name": "AeroBubbles",
-        "Description": "Windows 7-style bubbles with pointer waves and soft canvas-motion gusts",
+        "Description": "Configurable desktop bubbles with inward particle collapse, five built-in pop sounds and touch support",
         "Icon": "preferences-desktop-effects",
         "Category": "Appearance",
         "EnabledByDefault": false,
         "License": "GPL-2.0-or-later",
-        "Version": "0.4.8"
+        "Version": "0.5.5"
     },
     "X-KDE-ConfigModule": "kwin_aerobubbles_config",
     "org.kde.kwin.effect": {
