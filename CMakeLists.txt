@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(AeroBubbles VERSION 0.5.5 LANGUAGES CXX)
+project(AeroBubbles VERSION 0.4.8 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,7 +16,7 @@ include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 include(ECMSetupQtPluginMacroNames)
 
-find_package(Qt6 6.8 CONFIG REQUIRED COMPONENTS Core Quick Widgets DBus Multimedia)
+find_package(Qt6 6.8 CONFIG REQUIRED COMPONENTS Core Quick Widgets DBus)
 find_package(KF6CoreAddons CONFIG REQUIRED)
 find_package(KF6 REQUIRED COMPONENTS GlobalAccel KCMUtils Config)
 find_package(KWin CONFIG REQUIRED)
@@ -63,7 +63,6 @@ target_link_libraries(aerobubbles PRIVATE
     KWin::kwin
     Qt6::Core
     Qt6::Quick
-    Qt6::Multimedia
     KF6::CoreAddons
     KF6::GlobalAccel
     KF6::ConfigCore
@@ -98,10 +97,5 @@ install(FILES
     data/bubble-blue.png
     data/bubble-red.png
     data/bubble-purple.png
-    data/pop-1.wav
-    data/pop-2.wav
-    data/pop-3.wav
-    data/pop-4.wav
-    data/pop-5.wav
     DESTINATION "${KDE_INSTALL_DATADIR}/kwin/effects/aerobubbles"
 )

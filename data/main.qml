@@ -10,33 +10,11 @@ Item {
     property real bubbleSpeed: 1.0
     property real pointerStrength: 1.0
     property real canvasWindStrength: 1.0
-    property bool poppingEnabled: true
-    property bool soundEnabled: true
-    property bool fastCursorPopEnabled: true
-    property bool blueBubblesEnabled: true
-    property bool redBubblesEnabled: true
-    property bool purpleBubblesEnabled: true
-    property int particleCount: 260
-    property real particleSizeScale: 1.0
-    property real particleOpacity: 0.78
-    property color particleBlueColor: "#83d8ff"
-    property color particleRedColor: "#ff9db9"
-    property color particlePurpleColor: "#c5a4ff"
-    property string particleType: "fragment"
-    property real fastPopSpeed: 1150
     property string phase: "hidden"
     property real lastFrameTime: 0
     property real elapsedSeconds: 0
     property var incomingPointerWave: null
-    property var incomingBubblePop: null
-    property var incomingFastCursorMove: null
     property var pointerWaves: []
-    property var popParticles: []
-    property bool particleAnimationActive: false
-    property real particleCanvasLeft: 0
-    property real particleCanvasTop: 0
-    property real particleCanvasWidth: 1
-    property real particleCanvasHeight: 1
     property var incomingCanvasGust: null
     property real canvasWindX: 0
     property real canvasWindY: 0
@@ -44,11 +22,7 @@ Item {
     property real canvasWindRemaining: 0
     property real canvasWindDuration: 0.30
 
-    signal bubblePopped()
-
     onIncomingPointerWaveChanged: root.addPointerWave(root.incomingPointerWave)
-    onIncomingBubblePopChanged: root.popBubbleAt(root.incomingBubblePop)
-    onIncomingFastCursorMoveChanged: root.popBubbleAlongCursor(root.incomingFastCursorMove)
     onIncomingCanvasGustChanged: root.addCanvasGust(root.incomingCanvasGust)
 
     clip: true
@@ -59,19 +33,6 @@ Item {
 
     function clamp(value, minimum, maximum) {
         return Math.max(minimum, Math.min(maximum, value))
-    }
-
-    function bubbleTypeFor(index) {
-        var enabledTypes = []
-        if (blueBubblesEnabled)
-            enabledTypes.push(0)
-        if (redBubblesEnabled)
-            enabledTypes.push(1)
-        if (purpleBubblesEnabled)
-            enabledTypes.push(2)
-        if (enabledTypes.length === 0)
-            return 0
-        return enabledTypes[index % enabledTypes.length]
     }
 
     function addPointerWave(data) {
@@ -114,324 +75,6 @@ Item {
         canvasWindY = dirY / length
         canvasWindPower = clamp(Number(data.power), 0, 0.55)
         canvasWindRemaining = canvasWindDuration
-    }
-
-    function updateParticleCanvasBounds() {
-        if (popParticles.length === 0)
-            return
-
-        // The drawing surface is sized once per burst, around the original
-        // bubble bounds. It is not resized on every animation frame.
-        var minX = width
-        var minY = height
-        var maxX = 0
-        var maxY = 0
-        for (var i = 0; i < popParticles.length; ++i) {
-            var particle = popParticles[i]
-            var extent = particle.boundRadius + Math.max(particle.length, particle.width) + 8
-            minX = Math.min(minX, particle.centerX - extent)
-            minY = Math.min(minY, particle.centerY - extent)
-            maxX = Math.max(maxX, particle.centerX + extent)
-            maxY = Math.max(maxY, particle.centerY + extent)
-        }
-
-        var left = clamp(minX, 0, Math.max(0, width - 1))
-        var top = clamp(minY, 0, Math.max(0, height - 1))
-        var right = clamp(maxX, left + 1, Math.max(left + 1, width))
-        var bottom = clamp(maxY, top + 1, Math.max(top + 1, height))
-        particleCanvasLeft = left
-        particleCanvasTop = top
-        particleCanvasWidth = Math.max(1, right - left)
-        particleCanvasHeight = Math.max(1, bottom - top)
-    }
-
-    function addPopParticles(bubble, hitX, hitY) {
-        if (!bubble)
-            return
-
-        // The film disintegrates across the whole visible disk. Fragments are
-        // pulled back into the bubble's interior instead of being blasted out.
-        var particleColor = bubble.bubbleType === 0 ? root.particleBlueColor
-                : bubble.bubbleType === 1 ? root.particleRedColor : root.particlePurpleColor
-        var centerX = bubble.x + bubble.size * 0.5
-        var centerY = bubble.y + bubble.size * 0.5
-        var radius = bubble.size * 0.445
-        var sizeScale = clamp(root.particleSizeScale, 0.5, 2.5)
-        var count = clamp(Math.round(root.particleCount), 4, 600)
-        var nextParticles = popParticles.slice(0)
-
-        // Bound simultaneous bursts so repeated taps cannot create an
-        // unbounded Canvas workload. Keep the newest burst visually intact.
-        var maximumLiveParticles = 900
-        if (nextParticles.length + count > maximumLiveParticles)
-            nextParticles = nextParticles.slice(Math.max(0, nextParticles.length + count - maximumLiveParticles))
-
-        for (var i = 0; i < count; ++i) {
-            // Uniform-by-area sampling keeps the fragments inside the complete
-            // bubble silhouette, including its centre and the outer film.
-            var sampleAngle = randomBetween(0, Math.PI * 2)
-            var sampleRadius = Math.sqrt(Math.random()) * radius * 0.94
-            var startX = centerX + Math.cos(sampleAngle) * sampleRadius
-            var startY = centerY + Math.sin(sampleAngle) * sampleRadius
-
-            var hitDistance = Math.sqrt((startX - hitX) * (startX - hitX)
-                                        + (startY - hitY) * (startY - hitY))
-            // The rupture front ripples through the inside, but the fragments
-            // themselves collapse inward and stay within the original circle.
-            var ruptureDelay = 0.008 + (hitDistance / Math.max(1, radius * 2)) * 0.055
-                    + randomBetween(0, 0.012)
-
-            var inwardX = centerX - startX
-            var inwardY = centerY - startY
-            var inwardLength = Math.sqrt(inwardX * inwardX + inwardY * inwardY)
-            if (inwardLength < 0.001) {
-                var fallbackAngle = randomBetween(0, Math.PI * 2)
-                inwardX = Math.cos(fallbackAngle)
-                inwardY = Math.sin(fallbackAngle)
-            } else {
-                inwardX /= inwardLength
-                inwardY /= inwardLength
-            }
-
-            var directionAngle = Math.atan2(inwardY, inwardX) + randomBetween(-0.34, 0.34)
-            var dirX = Math.cos(directionAngle)
-            var dirY = Math.sin(directionAngle)
-            var tangentX = -dirY
-            var tangentY = dirX
-            var tangentKick = randomBetween(-12, 12)
-
-            var kind = root.particleType
-            if (kind === "mixed") {
-                var roll = Math.random()
-                kind = roll < 0.78 ? "fragment"
-                     : roll < 0.88 ? "droplet"
-                     : roll < 0.97 ? "film" : "thread"
-            }
-
-            var length = 0
-            var partWidth = 0
-            if (kind === "fragment") {
-                length = randomBetween(1.0, 2.6) * sizeScale
-                partWidth = randomBetween(0.65, 1.5) * sizeScale
-            } else if (kind === "droplet") {
-                length = randomBetween(1.2, 2.2) * sizeScale
-                partWidth = randomBetween(0.65, 1.15) * sizeScale
-            } else if (kind === "thread") {
-                length = randomBetween(2.2, 4.0) * sizeScale
-                partWidth = randomBetween(0.25, 0.48) * sizeScale
-            } else {
-                length = randomBetween(1.8, 3.8) * sizeScale
-                partWidth = randomBetween(0.35, 0.75) * sizeScale
-            }
-
-            var inwardSpeed = randomBetween(24, 58)
-            var life = randomBetween(0.34, 0.58)
-            nextParticles.push({
-                kind: kind,
-                x: startX,
-                y: startY,
-                centerX: centerX,
-                centerY: centerY,
-                boundRadius: radius,
-                vx: dirX * inwardSpeed + tangentX * tangentKick,
-                vy: dirY * inwardSpeed + tangentY * tangentKick,
-                delay: ruptureDelay,
-                life: life,
-                maxLife: life,
-                rotation: randomBetween(-Math.PI, Math.PI),
-                angularVelocity: randomBetween(-5.0, 5.0),
-                length: length,
-                width: partWidth,
-                curve: randomBetween(-0.45, 0.45),
-                pull: randomBetween(0.55, 1.05),
-                swirl: randomBetween(-0.12, 0.12),
-                airDrag: randomBetween(2.0, 3.2),
-                opacity: clamp(root.particleOpacity, 0.0, 1.0) * randomBetween(0.78, 1.0),
-                phase: randomBetween(0, Math.PI * 2),
-                flutter: randomBetween(3.0, 7.0),
-                color: particleColor
-            })
-        }
-
-        popParticles = nextParticles
-        particleAnimationActive = popParticles.length > 0
-        updateParticleCanvasBounds()
-        popParticleCanvas.visible = popParticles.length > 0
-        popParticleCanvas.requestPaint()
-    }
-
-    function popBubbleObject(bubble, hitX, hitY) {
-        if (!bubble || !poppingEnabled || !bubble.spawned || !bubble.visible)
-            return false
-
-        addPopParticles(bubble, hitX, hitY)
-        recycleBubble(bubble, Date.now())
-        if (soundEnabled)
-            bubblePopped()
-        return true
-    }
-
-    function popBubbleAt(data) {
-        if (!data || !poppingEnabled || phase === "hidden" || phase === "exiting")
-            return
-
-        var hitX = Number(data.x)
-        var hitY = Number(data.y)
-
-        // Repeater delegates are painted in ascending index order, so search
-        // backwards and pop the topmost bubble when two overlap.
-        for (var i = bubbleCount - 1; i >= 0; --i) {
-            var bubble = bubbleRepeater.itemAt(i)
-            if (!bubble || !bubble.spawned || !bubble.visible)
-                continue
-
-            var centerX = bubble.x + bubble.size * 0.5
-            var centerY = bubble.y + bubble.size * 0.5
-            var radius = bubble.size * 0.5
-            var dx = hitX - centerX
-            var dy = hitY - centerY
-            if (dx * dx + dy * dy > radius * radius * 1.02 * 1.02)
-                continue
-
-            popBubbleObject(bubble, hitX, hitY)
-            return
-        }
-    }
-
-    function popBubbleAlongCursor(data) {
-        if (!data || !poppingEnabled || !fastCursorPopEnabled
-                || phase === "hidden" || phase === "exiting"
-                || Number(data.speed) < fastPopSpeed)
-            return
-
-        var x0 = Number(data.fromX)
-        var y0 = Number(data.fromY)
-        var x1 = Number(data.x)
-        var y1 = Number(data.y)
-        var dx = x1 - x0
-        var dy = y1 - y0
-        var segmentLengthSquared = dx * dx + dy * dy
-        if (segmentLengthSquared < 1)
-            return
-
-        var bestBubble = null
-        var bestT = 2
-        // The segment-circle test catches bubbles even when the cursor moves
-        // farther than a bubble's diameter between two input samples.
-        for (var i = 0; i < bubbleCount; ++i) {
-            var bubble = bubbleRepeater.itemAt(i)
-            if (!bubble || !bubble.spawned || !bubble.visible)
-                continue
-
-            var centerX = bubble.x + bubble.size * 0.5
-            var centerY = bubble.y + bubble.size * 0.5
-            var radius = bubble.size * 0.46
-            var fx = x0 - centerX
-            var fy = y0 - centerY
-            var c = fx * fx + fy * fy - radius * radius
-            var t = 2
-
-            if (c <= 0) {
-                t = 0
-            } else {
-                var b = 2 * (fx * dx + fy * dy)
-                var discriminant = b * b - 4 * segmentLengthSquared * c
-                if (discriminant < 0)
-                    continue
-                var rootDiscriminant = Math.sqrt(discriminant)
-                var firstIntersection = (-b - rootDiscriminant) / (2 * segmentLengthSquared)
-                var secondIntersection = (-b + rootDiscriminant) / (2 * segmentLengthSquared)
-                if (firstIntersection >= 0 && firstIntersection <= 1)
-                    t = firstIntersection
-                else if (secondIntersection >= 0 && secondIntersection <= 1)
-                    t = secondIntersection
-            }
-
-            // Choose the first bubble crossed along the cursor path.
-            if (t >= 0 && t <= 1
-                    && (t < bestT - 0.0001
-                        || (Math.abs(t - bestT) <= 0.0001
-                            && (!bestBubble || i > bestBubble.index)))) {
-                bestT = t
-                bestBubble = bubble
-            }
-        }
-
-        if (bestBubble) {
-            var hitX = x0 + dx * bestT
-            var hitY = y0 + dy * bestT
-            popBubbleObject(bestBubble, hitX, hitY)
-        }
-    }
-
-    function advancePopParticles(dt) {
-        if (popParticles.length === 0) {
-            popParticleCanvas.visible = false
-            particleAnimationActive = false
-            return
-        }
-
-        // Compact the array in place to avoid allocating a new JS array every
-        // frame. This keeps small bursts cheap even while bubbles keep moving.
-        var writeIndex = 0
-        for (var readIndex = 0; readIndex < popParticles.length; ++readIndex) {
-            var particle = popParticles[readIndex]
-            if (particle.delay > 0) {
-                particle.delay = Math.max(0, particle.delay - dt)
-                popParticles[writeIndex++] = particle
-                continue
-            }
-
-            particle.life -= dt
-            if (particle.life <= 0)
-                continue
-
-            // A gentle centre pull and a small tangential swirl make each
-            // flake collapse inside the bubble instead of flying outward.
-            var toCenterX = particle.centerX - particle.x
-            var toCenterY = particle.centerY - particle.y
-            particle.vx += (toCenterX * particle.pull - toCenterY * particle.swirl) * dt
-            particle.vy += (toCenterY * particle.pull + toCenterX * particle.swirl) * dt
-            var drag = Math.exp(-particle.airDrag * dt)
-            particle.vx *= drag
-            particle.vy *= drag
-            particle.x += particle.vx * dt
-            particle.y += particle.vy * dt
-            particle.rotation += particle.angularVelocity * dt
-            particle.angularVelocity *= Math.exp(-2.0 * dt)
-            particle.phase += particle.flutter * dt
-
-            // Numerical safety: a particle never escapes the original
-            // bubble silhouette, even when a touch/click arrives at its rim.
-            var offsetX = particle.x - particle.centerX
-            var offsetY = particle.y - particle.centerY
-            var distanceSquared = offsetX * offsetX + offsetY * offsetY
-            var radiusSquared = particle.boundRadius * particle.boundRadius
-            if (distanceSquared > radiusSquared) {
-                var distance = Math.sqrt(distanceSquared)
-                var nx = offsetX / distance
-                var ny = offsetY / distance
-                particle.x = particle.centerX + nx * particle.boundRadius
-                particle.y = particle.centerY + ny * particle.boundRadius
-                var outwardVelocity = particle.vx * nx + particle.vy * ny
-                if (outwardVelocity > 0) {
-                    particle.vx -= nx * outwardVelocity * 1.6
-                    particle.vy -= ny * outwardVelocity * 1.6
-                }
-            }
-            popParticles[writeIndex++] = particle
-        }
-
-        popParticles.length = writeIndex
-        if (writeIndex === 0) {
-            popParticleCanvas.visible = false
-            particleAnimationActive = false
-            return
-        }
-
-        particleAnimationActive = true
-        popParticleCanvas.visible = true
-        popParticleCanvas.requestPaint()
     }
 
     function advancePointerWaves(dt) {
@@ -672,18 +315,13 @@ Item {
     }
 
     function advanceSimulation() {
-        if (phase === "hidden" && popParticles.length === 0)
+        if (phase === "hidden")
             return
 
         var now = Date.now()
         var dt = clamp((now - lastFrameTime) / 1000, 0.001, 0.04)
-        lastFrameTime = now
-        advancePopParticles(dt)
-
-        if (phase === "hidden")
-            return
-
         var motionDt = dt * clamp(root.bubbleSpeed, 0.25, 2.0)
+        lastFrameTime = now
         elapsedSeconds += motionDt
         advancePointerWaves(motionDt)
         canvasWindRemaining = Math.max(0, canvasWindRemaining - motionDt)
@@ -786,7 +424,6 @@ Item {
             required property int index
 
             property real size: 0
-            property int bubbleType: root.bubbleTypeFor(index)
             property real vx: 0
             property real vy: 0
             property real waveVx: 0
@@ -802,8 +439,8 @@ Item {
             width: size
             height: size
             visible: false
-            source: bubbleType === 0 ? Qt.resolvedUrl("bubble-blue.png")
-                  : bubbleType === 1 ? Qt.resolvedUrl("bubble-red.png")
+            source: index % 3 === 0 ? Qt.resolvedUrl("bubble-blue.png")
+                  : index % 3 === 1 ? Qt.resolvedUrl("bubble-red.png")
                   : Qt.resolvedUrl("bubble-purple.png")
             fillMode: Image.PreserveAspectFit
             smooth: true
@@ -813,86 +450,10 @@ Item {
         }
     }
 
-    Canvas {
-        id: popParticleCanvas
-        x: root.particleCanvasLeft
-        y: root.particleCanvasTop
-        width: root.particleCanvasWidth
-        height: root.particleCanvasHeight
-        z: 10
-        visible: false
-        antialiasing: false
-
-        onPaint: {
-            var particles = root.popParticles
-            var context = getContext("2d")
-            context.clearRect(0, 0, width, height)
-            context.lineCap = "round"
-            context.lineJoin = "round"
-
-            for (var i = 0; i < particles.length; ++i) {
-                var particle = particles[i]
-                var lifeRatio = Math.max(0, particle.life / particle.maxLife)
-                var fade = Math.min(1, lifeRatio / 0.28)
-                var collapse = 0.18 + 0.82 * lifeRatio
-                var flutter = 0.86 + 0.14 * Math.sin(particle.phase)
-                var x = particle.x - root.particleCanvasLeft
-                var y = particle.y - root.particleCanvasTop
-                var angle = particle.rotation
-                var ux = Math.cos(angle)
-                var uy = Math.sin(angle)
-                var nx = -uy
-                var ny = ux
-                var halfLength = particle.length * 0.5 * collapse
-                var halfWidth = particle.width * 0.5 * flutter * collapse
-
-                context.globalAlpha = particle.opacity * fade
-                context.fillStyle = particle.color
-                context.strokeStyle = particle.color
-                context.lineWidth = Math.max(0.35, particle.width * 0.38)
-                context.beginPath()
-
-                if (particle.kind === "thread") {
-                    context.moveTo(x - ux * halfLength, y - uy * halfLength)
-                    context.lineTo(x - nx * halfWidth * 0.7, y - ny * halfWidth * 0.7)
-                    context.lineTo(x + ux * halfLength, y + uy * halfLength)
-                    context.stroke()
-                } else if (particle.kind === "droplet") {
-                    context.moveTo(x - ux * halfLength, y - uy * halfLength)
-                    context.quadraticCurveTo(x + ux * halfLength * 0.15 - nx * halfWidth,
-                                             y + uy * halfLength * 0.15 - ny * halfWidth,
-                                             x + ux * halfLength, y + uy * halfLength)
-                    context.quadraticCurveTo(x + ux * halfLength * 0.12 + nx * halfWidth,
-                                             y + uy * halfLength * 0.12 + ny * halfWidth,
-                                             x - ux * halfLength, y - uy * halfLength)
-                    context.closePath()
-                    context.fill()
-                } else {
-                    // A tiny irregular soap-film fleck, drawn directly in
-                    // canvas coordinates without per-particle transforms.
-                    context.moveTo(x - ux * halfLength, y - uy * halfLength)
-                    context.lineTo(x + ux * halfLength * 0.45 - nx * halfWidth,
-                                   y + uy * halfLength * 0.45 - ny * halfWidth)
-                    context.lineTo(x + ux * halfLength, y + uy * halfLength)
-                    context.lineTo(x - ux * halfLength * 0.08 + nx * halfWidth * 0.78,
-                                   y - uy * halfLength * 0.08 + ny * halfWidth * 0.78)
-                    context.closePath()
-                    if (particle.kind === "film") {
-                        context.globalAlpha *= 0.78
-                        context.stroke()
-                    } else {
-                        context.fill()
-                    }
-                }
-            }
-            context.globalAlpha = 1
-        }
-    }
-
     Timer {
-        interval: 20
+        interval: 16
         repeat: true
-        running: root.phase !== "hidden" || root.particleAnimationActive
+        running: root.phase !== "hidden"
         onTriggered: root.advanceSimulation()
     }
 

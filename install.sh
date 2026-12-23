@@ -22,14 +22,14 @@ if [[ -z "$CONFIG_PLUGIN" ]] || ! grep -a -q 'ServiceTypes' -- "$CONFIG_PLUGIN" 
     exit 1
 fi
 
-for asset in bubble-blue.png bubble-red.png bubble-purple.png pop-1.wav pop-2.wav pop-3.wav pop-4.wav pop-5.wav; do
+for asset in bubble-blue.png bubble-red.png bubble-purple.png; do
     if [[ ! -s "$ROOT/data/$asset" ]]; then
         echo "Missing asset: $ROOT/data/$asset. Run ./build.sh first." >&2
         exit 1
     fi
 done
 
-# Installs the .so via KDE_INSTALL_PLUGINDIR and the QML/textures/sound via
+# Installs the .so via KDE_INSTALL_PLUGINDIR and the QML/textures via
 # KDE_INSTALL_DATADIR. Both were recorded when ./build.sh configured cmake.
 sudo cmake --install "$ROOT/build"
 
@@ -88,7 +88,7 @@ fi
 # QStandardPaths::GenericDataLocation always searches /usr/share.
 sudo install -Dm644 "$ROOT/data/main.qml" \
     /usr/share/kwin/effects/aerobubbles/main.qml
-for asset in bubble-blue.png bubble-red.png bubble-purple.png pop-1.wav pop-2.wav pop-3.wav pop-4.wav pop-5.wav; do
+for asset in bubble-blue.png bubble-red.png bubble-purple.png; do
     sudo install -Dm644 "$ROOT/data/$asset" \
         "/usr/share/kwin/effects/aerobubbles/$asset"
 done
@@ -99,9 +99,6 @@ AeroBubbles is installed.
 Quit System Settings completely and open it again:
   System Settings -> Workspace Behavior -> Desktop Effects
 AeroBubbles is under Appearance. Enable it there, then open its configure button
-(the sliders icon) to adjust bubble motion, enabled colours, particle count/size/type,
-pop sound, particle opacity, and separate particle colors for blue, pink, and purple bubbles.
-Choose any combination of five built-in pop sounds; mouse clicks, fast cursor crossings,
-and touch taps on bubbles are supported. Values are saved in kwinrc and applied immediately.
-Shortcut: Meta+Shift+B.
+(the sliders icon) to adjust bubble speed, pointer strength and Konveyor wind.
+The values are saved in kwinrc and applied immediately. Shortcut: Meta+Shift+B.
 MSG
